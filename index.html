@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>DAV Highway Racer - Online P2P Multiplayer</title>
+    <title>DAV Highway Racer - Arcade Elite</title>
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <style>
         * {
@@ -40,8 +40,25 @@
             align-items: center;
             width: 100%;
             margin-bottom: 10px;
-            font-size: 15px;
+            font-size: 14px;
             font-weight: 700;
+            color: #38bdf8;
+            height: 25px;
+        }
+
+        .fuel-bar-container {
+            width: 80px;
+            height: 12px;
+            background-color: #1e293b;
+            border: 2px solid #475569;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        #fuelBar {
+            width: 100%;
+            height: 100%;
+            background-color: #22c55e;
         }
 
         .canvas-container {
@@ -75,37 +92,15 @@
             justify-content: center;
             z-index: 10;
             border-radius: 8px;
-            padding: 24px;
+            padding: 20px;
         }
 
         .menu-logo {
-            font-size: 32px;
+            font-size: 36px;
             color: #eab308;
             margin-bottom: 15px;
             font-weight: 800;
-        }
-
-        .lobby-box {
-            background: #1e293b;
-            border: 2px solid #475569;
-            padding: 15px;
-            border-radius: 10px;
-            width: 100%;
-            margin-bottom: 15px;
-        }
-
-        input {
-            background: #0f172a;
-            border: 2px solid #475569;
-            color: #fff;
-            padding: 10px;
-            border-radius: 6px;
-            width: 100%;
-            text-align: center;
-            font-size: 18px;
-            font-weight: bold;
-            margin-top: 8px;
-            letter-spacing: 2px;
+            text-shadow: 0 0 15px rgba(234, 179, 8, 0.4);
         }
 
         .action-btn {
@@ -113,84 +108,118 @@
             color: white;
             border: none;
             padding: 12px 24px;
-            font-size: 16px;
+            font-size: 15px;
             font-weight: bold;
             border-radius: 6px;
             cursor: pointer;
             box-shadow: 0 4px 14px rgba(56, 189, 248, 0.4);
-            margin: 5px w;
+            margin: 5px 0;
             width: 100%;
         }
 
-        .action-btn:disabled {
-            background-color: #4b5563;
-            box-shadow: none;
-            cursor: not-allowed;
-        }
+        .action-btn:hover { background-color: #0ea5e9; transform: scale(1.02); }
+        .back-btn { background-color: #475569; box-shadow: none; margin-top: 10px;}
 
-        /* Mobile Controls Layout */
-        .mobile-controls {
-            display: flex;
-            justify-content: space-between;
+        .lobby-box {
+            background: #1e293b;
+            border: 2px solid #475569;
+            padding: 12px;
+            border-radius: 10px;
             width: 100%;
-            margin-top: 12px;
-            gap: 15px;
+            margin-bottom: 10px;
         }
 
+        input {
+            background: #0f172a; border: 2px solid #475569; color: #fff;
+            padding: 8px; border-radius: 6px; width: 100%; text-align: center;
+            font-size: 16px; font-weight: bold; margin-top: 6px; letter-spacing: 2px;
+        }
+
+        /* Garage Elements */
+        .garage-container { display: flex; gap: 8px; margin: 10px 0; width: 100%; justify-content: center; }
+        .garage-item {
+            background: #1e293b; border: 2px solid #475569; padding: 8px;
+            border-radius: 8px; width: 110px; cursor: pointer; font-size: 11px;
+        }
+        .garage-item.selected { border-color: #eab308; background: #1e3a5f; }
+
+        .mobile-controls { display: flex; justify-content: space-between; width: 100%; margin-top: 12px; }
         .touch-btn {
-            background-color: #1e293b;
-            color: white;
-            border: 2px solid #334155;
-            border-radius: 12px;
-            font-weight: bold;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            height: 55px;
-            width: 70px;
-            font-size: 20px;
+            background-color: #1e293b; color: white; border: 2px solid #334155;
+            border-radius: 12px; font-weight: bold; display: flex; align-items: center;
+            justify-content: center; height: 50px; width: 65px; font-size: 18px;
         }
-
-        .touch-btn:active { transform: scale(0.95); background-color: #475569; }
+        .nitro-btn { width: 90px; background-color: #ef4444; border-color: #f87171; font-size: 13px; }
+        .touch-btn:active { background-color: #475569; }
     </style>
 </head>
 <body>
 
     <div class="game-wrapper">
         <div class="ui-panel">
-            <div id="roleDisplay" style="color: #38bdf8;">ONLINE RACER</div>
-            <div>STATUS: <span id="statusText" style="color: #cbd5e1;">DISCONNECTED</span></div>
+            <div id="uiLeft">SCORE: <span id="scoreText" style="color: #fff;">0</span></div>
+            <div id="uiCenter">🏆: <span id="trophyText" style="color: #eab308;">0</span></div>
+            <div id="uiRight">
+                <span id="fuelLabel" style="font-size: 11px; color:#94a3b8;">FUEL:</span>
+                <div class="fuel-bar-container" id="fuelBox" style="display:inline-block; vertical-align:middle;">
+                    <div id="fuelBar"></div>
+                </div>
+                <span id="livesLabel" style="margin-left:5px;">LIVES: <span id="livesText" style="color: #ef4444;">3</span></span>
+            </div>
         </div>
 
         <div class="canvas-container">
-            <div id="startScreen" class="screen-overlay">
-                <div class="menu-logo">DAV ONLINE VERSUS</div>
-                
-                <div class="lobby-box">
-                    <p style="font-size:13px; color:#94a3b8;">Create a lobby & share the ID code:</p>
-                    <button class="action-btn" id="btnHost" onclick="initiateHost()" style="background-color:#059669; box-shadow:0 4px 14px rgba(5,150,105,0.3);">Generate Lobby ID</button>
-                    <div id="hostCodeDisplay" style="margin-top:8px; font-weight:bold; font-size:18px; color:#eab308; display:none;">Lobby ID: <span id="myIdText">...</span></div>
-                </div>
+            <div id="mainMenuScreen" class="screen-overlay">
+                <div class="menu-logo">DAV RACER HUB</div>
+                <button class="action-btn" onclick="openSinglePlayerMenu()" style="background-color: #059669; box-shadow: 0 4px 14px rgba(5,150,105,0.4);">Single Player Arcade</button>
+                <button class="action-btn" onclick="openMultiplayerMenu()" style="background-color: #2563eb; box-shadow: 0 4px 14px rgba(37,99,235,0.4);">Online Multiplayer (P2P)</button>
+            </div>
 
-                <div class="lobby-box">
-                    <p style="font-size:13px; color:#94a3b8;">Or join an ongoing game session:</p>
-                    <input type="text" id="joinIdInput" placeholder="ENTER 4-DIGIT ID" maxlength="4">
-                    <button class="action-btn" id="btnJoin" onclick="connectToHost()" style="margin-top:10px;">Connect & Race</button>
+            <div id="singleMenuScreen" class="screen-overlay" style="display:none;">
+                <div class="menu-logo">GARAGE SHOP</div>
+                <div class="garage-container">
+                    <div class="garage-item selected" id="car0" onclick="selectCar(0)">
+                        <div>🔷</div><strong>Blue Car</strong><br><span style="color:#22c55e">FREE</span>
+                    </div>
+                    <div class="garage-item" id="car1" onclick="selectCar(1)">
+                        <div>🔶</div><strong>Yellow Pro</strong><br><span id="cost1" style="color:#eab308">10 🏆</span>
+                    </div>
+                    <div class="garage-item" id="car2" onclick="selectCar(2)">
+                        <div>🔮</div><strong>Purple Hyper</strong><br><span id="cost2" style="color:#eab308">25 🏆</span>
+                    </div>
                 </div>
+                <button class="action-btn" onclick="startSinglePlayerGame()" style="background-color:#059669;">Launch Arcade Mode</button>
+                <button class="action-btn back-btn" onclick="showRootMenu()">Back</button>
+            </div>
+
+            <div id="multiMenuScreen" class="screen-overlay" style="display:none;">
+                <div class="menu-logo">ONLINE ROOM</div>
+                <div class="lobby-box">
+                    <button class="action-btn" id="btnHost" onclick="initiateHost()" style="background-color:#059669;">Create Online Match</button>
+                    <div id="hostCodeDisplay" style="margin-top:5px; font-weight:bold; font-size:16px; color:#eab308; display:none;">Room Code ID: <span id="myIdText">...</span></div>
+                </div>
+                <div class="lobby-box">
+                    <input type="text" id="joinIdInput" placeholder="ENTER 4-DIGIT CODE" maxlength="4">
+                    <button class="action-btn" id="btnJoin" onclick="connectToHost()" style="margin-top:6px; background-color:#2563eb;">Join Room</button>
+                </div>
+                <button class="action-btn back-btn" onclick="showRootMenu()">Back</button>
             </div>
 
             <div id="gameOverScreen" class="screen-overlay" style="display: none;">
-                <h2 id="winnerText" style="color: #ef4444;">Disconnected!</h2>
-                <button class="action-btn" onclick="location.reload()" style="margin-top:15px;">Back to Lobby</button>
+                <h2 style="color: #ef4444;" id="overReason">Wrecked!</h2>
+                <p style="font-size: 16px; color: #94a3b8; margin-bottom: 15px;">Final Score: <span id="finalScore" style="color: #38bdf8; font-weight: bold;">0</span></p>
+                <button class="action-btn" onclick="handleRestartRequest()">Play Again</button>
             </div>
 
             <canvas id="gameCanvas" width="440" height="550"></canvas>
         </div>
 
         <div class="mobile-controls">
-            <button class="touch-btn" id="leftBtn">◀</button>
-            <div style="font-size:11px; color:#64748b; padding-top:15px; font-weight:bold;">STEER HIGHWAY TRUCK</div>
-            <button class="touch-btn" id="rightBtn">▶</button>
+            <div style="display:flex; gap:8px;">
+                <button class="touch-btn" id="leftBtn">◀</button>
+                <button class="touch-btn" id="rightBtn">▶</button>
+            </div>
+            <button class="touch-btn nitro-btn" id="nitroBtn">⚡ NITRO</button>
         </div>
     </div>
 
@@ -198,35 +227,59 @@
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
 
-        const statusText = document.getElementById('statusText');
-        const roleDisplay = document.getElementById('roleDisplay');
-        const startScreen = document.getElementById('startScreen');
+        // Capture UI Hooks
+        const scoreText = document.getElementById('scoreText');
+        const trophyText = document.getElementById('trophyText');
+        const fuelBar = document.getElementById('fuelBar');
+        const livesText = document.getElementById('livesText');
+        
+        const mainMenuScreen = document.getElementById('mainMenuScreen');
+        const singleMenuScreen = document.getElementById('singleMenuScreen');
+        const multiMenuScreen = document.getElementById('multiMenuScreen');
         const gameOverScreen = document.getElementById('gameOverScreen');
-        const winnerText = document.getElementById('winnerText');
+        const overReason = document.getElementById('overReason');
+        const finalScore = document.getElementById('finalScore');
 
+        // Engine Values
+        let mode = 'single'; 
         let gameActive = false;
-        let isHost = false;
-        let peer = null;
-        let connection = null;
+        let score = 0;
+        let trophiesOwned = parseInt(localStorage.getItem('dav_total_trophies')) || 0;
+        let unlockedCars = JSON.parse(localStorage.getItem('dav_unlocked_cars')) || [true, false, false];
+        let activeCarColor = '#0284c7';
+        let currentCarIndex = 0;
 
-        let roadLinesY = 0;
-        const carWidth = 40;
-        const carHeight = 75;
+        let lives = 3; let fuel = 100;
+        let roadSpeed = 7; let trafficSpeed = 6.5;
+        let spawnRate = 0.015; let roadLinesY = 0; let lastSpawnLane = 0;
+        
+        let isNitroActive = false; let nitroTimer = 0;
 
-        // Player states
-        const localPlayer = { x: 130, targetX: 130, y: 440, color: '#0284c7' };
-        const remotePlayer = { x: 270, color: '#dc2626' };
+        // Multi Networking Settings
+        let isHost = false; let peer = null; let connection = null;
 
-        let traffic = [];
+        const carWidth = 40; const carHeight = 75;
+        
+        // Explicitly defined player models
+        const localPlayer = { x: 200, targetX: 200, y: 440 };
+        const remotePlayer = { x: 270 };
 
-        // Input Trackers
+        let traffic = []; let items = [];
+        trophyText.textContent = trophiesOwned;
+
+        // Register Action Listeners Inputs
         let holdLeft = false, holdRight = false;
         document.getElementById('leftBtn').addEventListener('touchstart', (e) => { e.preventDefault(); holdLeft = true; });
         document.getElementById('leftBtn').addEventListener('touchend', () => holdLeft = false);
         document.getElementById('rightBtn').addEventListener('touchstart', (e) => { e.preventDefault(); holdRight = true; });
         document.getElementById('rightBtn').addEventListener('touchend', () => holdRight = false);
+        
+        const nitroBtn = document.getElementById('nitroBtn');
+        nitroBtn.addEventListener('touchstart', (e) => { e.preventDefault(); triggerNitro(); });
+        nitroBtn.addEventListener('mousedown', triggerNitro);
 
         window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') triggerNitro();
             if (e.code === 'ArrowLeft' || e.code === 'KeyA') holdLeft = true;
             if (e.code === 'ArrowRight' || e.code === 'KeyD') holdRight = true;
         });
@@ -235,159 +288,291 @@
             if (e.code === 'ArrowRight' || e.code === 'KeyD') holdRight = false;
         });
 
-        // 1. Host Initializer Method
+        canvas.addEventListener('mousemove', (e) => {
+            if (!gameActive) return;
+            const rect = canvas.getBoundingClientRect();
+            localPlayer.targetX = e.clientX - rect.left - carWidth/2;
+        });
+
+        // ----------------- NAVIGATION ENGINE -----------------
+        function showRootMenu() {
+            singleMenuScreen.style.display = 'none';
+            multiMenuScreen.style.display = 'none';
+            mainMenuScreen.style.display = 'flex';
+        }
+        function openSinglePlayerMenu() {
+            mode = 'single';
+            mainMenuScreen.style.display = 'none';
+            singleMenuScreen.style.display = 'flex';
+            updateGarageUI();
+            
+            // Re-render standard labels
+            document.getElementById('uiLeft').innerHTML = "SCORE: <span id='scoreText' style='color: #fff;'>" + score + "</span>";
+            document.getElementById('uiCenter').innerHTML = "🏆: <span id='trophyText' style='color: #eab308;'>" + trophiesOwned + "</span>";
+            document.getElementById('fuelBox').style.display = 'inline-block';
+            document.getElementById('fuelLabel').style.display = 'inline-block';
+            document.getElementById('livesLabel').style.display = 'inline';
+            nitroBtn.style.display = 'block';
+        }
+        function openMultiplayerMenu() {
+            mode = 'multi';
+            mainMenuScreen.style.display = 'none';
+            multiMenuScreen.style.display = 'flex';
+            
+            document.getElementById('uiLeft').innerHTML = "STATUS: <span id='netStatus' style='color:#fff'>OFFLINE</span>";
+            document.getElementById('uiCenter').innerHTML = "<span id='netRole'>ROOM STACK</span>";
+            document.getElementById('fuelBox').style.display = 'none';
+            document.getElementById('fuelLabel').style.display = 'none';
+            document.getElementById('livesLabel').style.display = 'none';
+            nitroBtn.style.display = 'none'; 
+        }
+
+        // ----------------- GARAGE ENGINE -----------------
+        function selectCar(index) {
+            const costs = [0, 10, 25];
+            const colors = ['#0284c7', '#eab308', '#a855f7'];
+            if (unlockedCars[index]) {
+                currentCarIndex = index; activeCarColor = colors[index]; updateGarageUI();
+            } else if (trophiesOwned >= costs[index]) {
+                trophiesOwned -= costs[index]; unlockedCars[index] = true;
+                currentCarIndex = index; activeCarColor = colors[index];
+                localStorage.setItem('dav_total_trophies', trophiesOwned);
+                localStorage.setItem('dav_unlocked_cars', JSON.stringify(unlockedCars));
+                const tText = document.getElementById('trophyText');
+                if(tText) tText.textContent = trophiesOwned;
+                updateGarageUI();
+            } else { alert("Not enough trophies!"); }
+        }
+        function updateGarageUI() {
+            for (let i = 0; i < 3; i++) {
+                document.getElementById(`car${i}`).className = (i === currentCarIndex) ? 'garage-item selected' : 'garage-item';
+                if (i === 1 && unlockedCars[1]) document.getElementById('cost1').innerHTML = "<span style='color:#22c55e'>OWNED</span>";
+                if (i === 2 && unlockedCars[2]) document.getElementById('cost2').innerHTML = "<span style='color:#22c55e'>OWNED</span>";
+            }
+        }
+
+        function triggerNitro() {
+            if (!gameActive || isNitroActive || mode === 'multi') return;
+            isNitroActive = true; nitroTimer = 180; roadSpeed *= 1.8; trafficSpeed *= 1.6;
+        }
+
+        // ----------------- NETWORKING AGENT -----------------
         function initiateHost() {
             document.getElementById('btnHost').disabled = true;
-            statusText.textContent = "GENERATING ID...";
-            
-            // Generate a random 4-digit numeric string identifier code 
-            const randomId = Math.floor(1000 + Math.random() * 9000).toString();
-            
-            peer = new Peer('dav-' + randomId);
-
-            peer.on('open', (id) => {
-                isHost = true;
-                roleDisplay.textContent = "ROLE: HOST (BLUE)";
-                statusText.textContent = "WAITING FOR OPPONENT...";
-                document.getElementById('hostCodeDisplay').style.display = 'block';
-                document.getElementById('myIdText').textContent = randomId;
-            });
-
-            peer.on('connection', (conn) => {
-                connection = conn;
-                setupNetworkEvents();
-            });
-        }
-
-        // 2. Client Join Connection Engine Method
-        function connectToHost() {
-            const codeInput = document.getElementById('joinIdInput').value.trim();
-            if (codeInput.length !== 4) { alert("Please enter a valid 4-digit ID!"); return; }
-
-            document.getElementById('btnJoin').disabled = true;
-            statusText.textContent = "CONNECTING...";
-
-            peer = new Peer(); // Auto-assign a random ID to client machine
-
+            document.getElementById('netStatus').textContent = "PENDING...";
+            const randomRoomId = Math.floor(1000 + Math.random() * 9000).toString();
+            peer = new Peer('dav-' + randomRoomId);
             peer.on('open', () => {
-                connection = peer.connect('dav-' + codeInput);
+                isHost = true;
+                document.getElementById('netRole').textContent = "HOST (BLUE)";
+                document.getElementById('netStatus').textContent = "SETUP ROOM";
+                document.getElementById('hostCodeDisplay').style.display = 'block';
+                document.getElementById('myIdText').textContent = randomRoomId;
+            });
+            peer.on('connection', conn => { connection = conn; runNetworkSyncPipeline(); });
+        }
+        function connectToHost() {
+            const entryCode = document.getElementById('joinIdInput').value.trim();
+            if (entryCode.length !== 4) { alert("Invalid Room ID!"); return; }
+            document.getElementById('btnJoin').disabled = true;
+            document.getElementById('netStatus').textContent = "JOINING...";
+            peer = new Peer();
+            peer.on('open', () => {
+                connection = peer.connect('dav-' + entryCode);
                 isHost = false;
-                roleDisplay.textContent = "ROLE: GUEST (RED)";
-                setupNetworkEvents();
+                document.getElementById('netRole').textContent = "GUEST (RED)";
+                runNetworkSyncPipeline();
             });
         }
-
-        // 3. Packet Transmission Sync Loop Event Handling Setup
-        function setupNetworkEvents() {
+        function runNetworkSyncPipeline() {
             connection.on('open', () => {
-                statusText.textContent = "CONNECTED!";
-                statusText.style.color = "#22c55e";
-                startScreen.style.display = 'none';
+                document.getElementById('netStatus').textContent = "LIVE DATA";
+                document.getElementById('netStatus').style.color = "#22c55e";
+                multiMenuScreen.style.display = 'none';
                 gameActive = true;
-                
-                // Initialize the game architecture loops
-                if (isHost) {
-                    setInterval(spawnTrafficVehicle, 1600); // Host server acts as master clock for obstacle positions
-                }
+                localPlayer.x = isHost ? 130 : 270;
+                localPlayer.targetX = localPlayer.x;
+                if (isHost) setInterval(spawnTraffic, 1600);
                 animate();
             });
-
-            connection.on('data', (data) => {
-                // Parse out inbound coordinate packets relative to roles
-                if (data.type === 'move') {
-                    remotePlayer.x = data.x;
-                }
-                if (data.type === 'traffic' && !isHost) {
-                    traffic = data.trafficList; // Guest mirrors what host generates
-                }
+            connection.on('data', data => {
+                if (data.type === 'move') remotePlayer.x = data.x;
+                if (data.type === 'traffic' && !isHost) traffic = data.trafficList;
             });
-
-            connection.on('close', () => {
-                gameActive = false;
-                winnerText.textContent = "OPPONENT LEFT!";
-                gameOverScreen.style.display = 'flex';
-            });
+            connection.on('close', () => triggerDisconnectView("Connection Lost!"));
+        }
+        function triggerDisconnectView(msg) {
+            gameActive = false; overReason.textContent = msg; finalScore.textContent = "-";
+            gameOverScreen.style.display = 'flex';
         }
 
-        function drawCar(ctx, x, y, width, height, bodyColor) {
-            ctx.fillStyle = '#1e293b'; // Tires
-            ctx.fillRect(x - 3, y + 10, 4, 14); ctx.fillRect(x + width - 1, y + 10, 4, 14);
-            ctx.fillRect(x - 3, y + height - 24, 4, 14); ctx.fillRect(x + width - 1, y + height - 24, 4, 14);
+        // ----------------- GAME MECHANICS TIMERS -----------------
+        function startSinglePlayerGame() {
+            singleMenuScreen.style.display = 'none';
+            gameActive = true;
+            resetSinglePlayerGame();
+        }
 
-            ctx.fillStyle = bodyColor;
+        function handleRestartRequest() {
+            if (mode === 'single') resetSinglePlayerGame();
+            else location.reload();
+        }
+
+        function resetSinglePlayerGame() {
+            score = 0; lives = 3; fuel = 100; roadSpeed = 7; trafficSpeed = 6.5; isNitroActive = false;
+            traffic = []; items = [];
+            
+            const sText = document.getElementById('scoreText'); if(sText) sText.textContent = score;
+            const lText = document.getElementById('livesText'); if(lText) lText.textContent = lives;
+            const tText = document.getElementById('trophyText'); if(tText) tText.textContent = trophiesOwned;
+            
+            if(fuelBar) { fuelBar.style.width = '100%'; fuelBar.style.backgroundColor = '#22c55e'; }
+            gameOverScreen.style.display = 'none'; gameActive = true;
+            animate();
+        }
+
+        function stopSinglePlayerGame(msg) {
+            gameActive = false; finalScore.textContent = score; overReason.textContent = msg;
+            gameOverScreen.style.display = 'flex';
+            localStorage.setItem('dav_total_trophies', trophiesOwned);
+        }
+
+        function drawCar(x, y, color, isPlayer, nActive) {
+            ctx.fillStyle = '#1e293b'; // Wheels
+            ctx.fillRect(x - 3, y + 10, 4, 14); ctx.fillRect(x + carWidth - 1, y + 10, 4, 14);
+            ctx.fillRect(x - 3, y + carHeight - 24, 4, 14); ctx.fillRect(x + carWidth - 1, y + carHeight - 24, 4, 14);
+            
+            if (isPlayer && nActive) {
+                ctx.fillStyle = '#f97316'; 
+                ctx.fillRect(x + 8, y + carHeight, 6, Math.random() * 20 + 10); 
+                ctx.fillRect(x + carWidth - 14, y + carHeight, 6, Math.random() * 20 + 10);
+                ctx.fillStyle = '#ef4444';
+            } else {
+                ctx.fillStyle = color;
+            }
             ctx.beginPath();
-            if (ctx.roundRect) ctx.roundRect(x, y, width, height, 8);
-            else ctx.rect(x, y, width, height);
+            if (ctx.roundRect) ctx.roundRect(x, y, carWidth, carHeight, 8); else ctx.rect(x, y, carWidth, carHeight);
             ctx.fill();
-
-            ctx.fillStyle = '#0f172a'; // Windows
-            ctx.fillRect(x + 5, y + 22, width - 10, 12);
+            ctx.fillStyle = '#0f172a'; ctx.fillRect(x + 5, y + 22, carWidth - 10, 12);
         }
 
-        function spawnTrafficVehicle() {
-            if (!gameActive || !isHost) return;
+        // UPGRADED SPANNER: Generates random colors for traffic cars
+        function spawnTraffic() {
+            if (traffic.length >= 3) return;
             const lanes = [45, 185, 325];
             let laneIndex = Math.floor(Math.random() * lanes.length);
-            
-            traffic.push({
-                x: lanes[laneIndex],
-                y: -carHeight,
-                width: carWidth,
-                height: carHeight,
-                color: '#475569'
-            });
+            if (laneIndex === lastSpawnLane) laneIndex = (laneIndex + 1) % lanes.length;
+            lastSpawnLane = laneIndex;
 
-            // Broadcast the unified state map to the guest client 
-            connection.send({ type: 'traffic', trafficList: traffic });
+            // List of vibrant traffic car colors (Crimson Red, Charcoal, Teal, Amber Orange, Dark Slate)
+            const trafficColors = ['#b91c1c', '#334155', '#0f766e', '#d97706', '#1e293b'];
+            let randomColor = trafficColors[Math.floor(Math.random() * trafficColors.length)];
+
+            traffic.push({ 
+                x: lanes[laneIndex], 
+                y: -carHeight - 120, 
+                width: carWidth, 
+                height: carHeight, 
+                color: randomColor 
+            });
+            
+            if (mode === 'multi' && isHost) connection.send({ type: 'traffic', trafficList: traffic });
+        }
+
+        function spawnLoot() {
+            if (mode === 'multi') return;
+            items.push({ x: Math.random() * (canvas.width - 100) + 50, y: -30, type: Math.random() < 0.55 ? 'trophy' : 'fuel', pulse: 0 });
+        }
+
+        function checkCollision(r1, r2) {
+            return r1.x < r2.x + r2.width && r1.x + r1.width > r2.x && r1.y < r2.y + r2.height && r1.y + r1.height > r2.y;
         }
 
         function animate() {
             if (!gameActive) return;
-
             ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-            // Infinite Road Scroll Line Mechanics
-            roadLinesY += 5;
-            if (roadLinesY > 60) roadLinesY = 0;
-            
-            ctx.fillStyle = '#64748b'; 
-            ctx.fillRect(0, 0, 20, canvas.height); ctx.fillRect(canvas.width - 20, 0, 20, canvas.height);
-            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; ctx.setLineDash([30, 30]); ctx.lineDashOffset = -roadLinesY;
-            ctx.beginPath();
-            ctx.moveTo(150, 0); ctx.lineTo(150, canvas.height);
-            ctx.moveTo(290, 0); ctx.lineTo(290, canvas.height);
-            ctx.stroke(); ctx.setLineDash([]);
+            if (mode === 'single') {
+                fuel -= isNitroActive ? 0.18 : 0.06;
+                if(fuelBar) fuelBar.style.width = `${fuel}%`;
+                if (fuel < 30 && fuelBar) fuelBar.style.backgroundColor = '#ef4444';
+                if (fuel <= 0) { stopSinglePlayerGame("Out of Gas!"); return; }
+                if (isNitroActive) { nitroTimer--; if (nitroTimer <= 0) { isNitroActive = false; roadSpeed /= 1.8; trafficSpeed /= 1.6; } }
+                if (Math.random() < spawnRate) spawnTraffic();
+                if (Math.random() < 0.009) spawnLoot();
+            }
 
-            // Move Local Player Input Check
-            if (holdLeft) localPlayer.targetX -= 5;
-            if (holdRight) localPlayer.targetX += 5;
-            
+            roadLinesY += mode === 'single' ? roadSpeed : 5;
+            if (roadLinesY > 60) roadLinesY = 0;
+
+            // Render Highway 
+            ctx.fillStyle = '#64748b'; ctx.fillRect(0, 0, 20, canvas.height); ctx.fillRect(canvas.width - 20, 0, 20, canvas.height);
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; ctx.setLineDash([30, 30]); ctx.lineDashOffset = -roadLinesY;
+            ctx.beginPath(); ctx.moveTo(150, 0); ctx.lineTo(150, canvas.height); ctx.moveTo(290, 0); ctx.lineTo(290, canvas.height); ctx.stroke(); ctx.setLineDash([]);
+
+            // Steer Calculation Step
+            if (holdLeft) localPlayer.targetX -= 6; if (holdRight) localPlayer.targetX += 6;
             if (localPlayer.targetX < 25) localPlayer.targetX = 25;
             if (localPlayer.targetX > canvas.width - carWidth - 25) localPlayer.targetX = canvas.width - carWidth - 25;
             localPlayer.x += (localPlayer.targetX - localPlayer.x) * 0.15;
 
-            // Transmit local coordinate position package upstream to connected peer client
-            connection.send({ type: 'move', x: localPlayer.x });
+            if (mode === 'multi') connection.send({ type: 'move', x: localPlayer.x });
 
-            // Process Traffic Obstacles positions tracking logic
+            // Render Obstacles 
             for (let i = traffic.length - 1; i >= 0; i--) {
-                let obstacleCar = traffic[i];
-                
-                if (isHost) {
-                    obstacleCar.y += 4.5; // Host engine moves obstacles
-                }
+                let car = traffic[i];
+                if (mode === 'single' || isHost) car.y += mode === 'single' ? trafficSpeed : 4.5;
+                drawCar(car.x, car.y, car.color, false, false);
 
-                drawCar(ctx, obstacleCar.x, obstacleCar.y, obstacleCar.width, obstacleCar.height, obstacleCar.color);
-
-                // Handle cleanup array removal thresholds
-                if (obstacleCar.y > canvas.height + 50) {
+                if (mode === 'single' && checkCollision(localPlayer, car)) {
                     traffic.splice(i, 1);
+                    if (!isNitroActive) {
+                        lives--; 
+                        const lText = document.getElementById('livesText');
+                        if(lText) lText.textContent = lives;
+                        if (lives <= 0) { stopSinglePlayerGame("Wrecked!"); return; }
+                    } else score += 50;
+                    continue;
+                }
+                if (car.y > canvas.height + 50) {
+                    traffic.splice(i, 1);
+                    if (mode === 'single') {
+                        score += isNitroActive ? 40 : 20; 
+                        const sText = document.getElementById('scoreText');
+                        if(sText) sText.textContent = score;
+                        if (score > 0 && score % 300 === 0) { trafficSpeed += 0.35; roadSpeed += 0.4; }
+                    }
                 }
             }
 
-            // Draw Actors (Render Local and Remote Cars based on calculated frames)
-            drawCar(ctx, localPlayer.x, localPlayer.y, carWidth, carHeight, isHost ? localPlayer.color : remotePlayer.color);
-            drawCar(ctx, remotePlayer.x, localPlayer.y, carWidth, carHeight, isHost ? remotePlayer.color : localPlayer.color);
+            // Render Loot items
+            if (mode === 'single') {
+                for (let j = items.length - 1; j >= 0; j--) {
+                    let item = items[j]; item.y += roadSpeed * 0.7; item.pulse += 0.1;
+                    let size = 12 + Math.sin(item.pulse) * 2;
+                    ctx.font = `${size * 1.5}px Arial`; ctx.fillText(item.type === 'fuel' ? '⛽' : '🏆', item.x - 10, item.y + 10);
+
+                    let dist = Math.sqrt(Math.pow((localPlayer.x + carWidth/2) - item.x, 2) + Math.pow((localPlayer.y + carHeight/2) - item.y, 2));
+                    if (dist < carWidth/2 + 12) {
+                        if (item.type === 'fuel') { fuel = Math.min(100, fuel + 35); if(fuelBar) fuelBar.style.backgroundColor = '#22c55e'; }
+                        else { 
+                            trophiesOwned++; 
+                            const tText = document.getElementById('trophyText');
+                            if(tText) tText.textContent = trophiesOwned; 
+                        }
+                        items.splice(j, 1); continue;
+                    }
+                    if (item.y > canvas.height + 40) items.splice(j, 1);
+                }
+            }
+
+            // Render active car assets
+            if (mode === 'single') {
+                drawCar(localPlayer.x, localPlayer.y, activeCarColor, true, isNitroActive);
+            } else {
+                drawCar(localPlayer.x, localPlayer.y, isHost ? '#0284c7' : '#dc2626', true, false);
+                drawCar(remotePlayer.x, localPlayer.y, isHost ? '#dc2626' : '#0284c7', false, false);
+            }
 
             requestAnimationFrame(animate);
         }
