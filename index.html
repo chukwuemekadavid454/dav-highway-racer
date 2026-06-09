@@ -164,7 +164,7 @@
                 <div class="fuel-bar-container" id="fuelBox" style="display:inline-block; vertical-align:middle;">
                     <div id="fuelBar"></div>
                 </div>
-                <span id="livesLabel" style="margin-left:5px;">LIVES: <span id="livesText" style="color: #ef4444;">3</span></span>
+                <span id="livesLabel" style="margin-left:5px;">LIVES: <span id="livesText" style="color: #ef4444;">2</span></span>
             </div>
         </div>
 
@@ -249,11 +249,12 @@
         let activeCarColor = '#0284c7';
         let currentCarIndex = 0;
 
-        let lives = 3; let fuel = 100;
-        let roadSpeed = 7; let trafficSpeed = 6.5;
+        let lives = 2; let fuel = 100;
+        let roadSpeed = 8.5; let trafficSpeed = 8.0;
         let spawnRate = 0.015; let roadLinesY = 0; let lastSpawnLane = 0;
         
         let isNitroActive = false; let nitroTimer = 0;
+        let isExploding = false; let explosionTimer = 0;
 
         // Multi Networking Settings
         let isHost = false; let peer = null; let connection = null;
@@ -261,7 +262,7 @@
         const carWidth = 40; const carHeight = 75;
         
         // Explicitly defined player models
-        const localPlayer = { x: 200, targetX: 200, y: 440 };
+        const player = { x: 200, targetX: 200, y: 440, width: carWidth, height: carHeight };
         const remotePlayer = { x: 270 };
 
         let traffic = []; let items = [];
@@ -289,9 +290,9 @@
         });
 
         canvas.addEventListener('mousemove', (e) => {
-            if (!gameActive) return;
+            if (!gameActive || isExploding) return;
             const rect = canvas.getBoundingClientRect();
-            localPlayer.targetX = e.clientX - rect.left - carWidth/2;
+            player.targetX = e.clientX - rect.left - carWidth/2;
         });
 
         // ----------------- NAVIGATION ENGINE -----------------
@@ -306,7 +307,6 @@
             singleMenuScreen.style.display = 'flex';
             updateGarageUI();
             
-            // Re-render standard labels
             document.getElementById('uiLeft').innerHTML = "SCORE: <span id='scoreText' style='color: #fff;'>" + score + "</span>";
             document.getElementById('uiCenter').innerHTML = "🏆: <span id='trophyText' style='color: #eab308;'>" + trophiesOwned + "</span>";
             document.getElementById('fuelBox').style.display = 'inline-block';
@@ -352,7 +352,7 @@
         }
 
         function triggerNitro() {
-            if (!gameActive || isNitroActive || mode === 'multi') return;
+            if (!gameActive || isNitroActive || mode === 'multi' || isExploding) return;
             isNitroActive = true; nitroTimer = 180; roadSpeed *= 1.8; trafficSpeed *= 1.6;
         }
 
@@ -390,8 +390,8 @@
                 document.getElementById('netStatus').style.color = "#22c55e";
                 multiMenuScreen.style.display = 'none';
                 gameActive = true;
-                localPlayer.x = isHost ? 130 : 270;
-                localPlayer.targetX = localPlayer.x;
+                player.x = isHost ? 130 : 270;
+                player.targetX = player.x;
                 if (isHost) setInterval(spawnTraffic, 1600);
                 animate();
             });
@@ -419,8 +419,10 @@
         }
 
         function resetSinglePlayerGame() {
-            score = 0; lives = 3; fuel = 100; roadSpeed = 7; trafficSpeed = 6.5; isNitroActive = false;
+            score = 0; lives = 2; fuel = 100; roadSpeed = 8.5; trafficSpeed = 8.0; 
+            isNitroActive = false; isExploding = false; explosionTimer = 0;
             traffic = []; items = [];
+            player.x = 200; player.targetX = 200;
             
             const sText = document.getElementById('scoreText'); if(sText) sText.textContent = score;
             const lText = document.getElementById('livesText'); if(lText) lText.textContent = lives;
@@ -456,7 +458,6 @@
             ctx.fillStyle = '#0f172a'; ctx.fillRect(x + 5, y + 22, carWidth - 10, 12);
         }
 
-        // UPGRADED SPANNER: Generates random colors for traffic cars
         function spawnTraffic() {
             if (traffic.length >= 3) return;
             const lanes = [45, 185, 325];
@@ -464,7 +465,6 @@
             if (laneIndex === lastSpawnLane) laneIndex = (laneIndex + 1) % lanes.length;
             lastSpawnLane = laneIndex;
 
-            // List of vibrant traffic car colors (Crimson Red, Charcoal, Teal, Amber Orange, Dark Slate)
             const trafficColors = ['#b91c1c', '#334155', '#0f766e', '#d97706', '#1e293b'];
             let randomColor = trafficColors[Math.floor(Math.random() * trafficColors.length)];
 
@@ -492,7 +492,7 @@
             if (!gameActive) return;
             ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-            if (mode === 'single') {
+            if (mode === 'single' && !isExploding) {
                 fuel -= isNitroActive ? 0.18 : 0.06;
                 if(fuelBar) fuelBar.style.width = `${fuel}%`;
                 if (fuel < 30 && fuelBar) fuelBar.style.backgroundColor = '#ef4444';
@@ -500,6 +500,14 @@
                 if (isNitroActive) { nitroTimer--; if (nitroTimer <= 0) { isNitroActive = false; roadSpeed /= 1.8; trafficSpeed /= 1.6; } }
                 if (Math.random() < spawnRate) spawnTraffic();
                 if (Math.random() < 0.009) spawnLoot();
+            }
+
+            if (isExploding) {
+                explosionTimer--;
+                if (explosionTimer <= 0) {
+                    stopSinglePlayerGame("Wrecked!");
+                    return;
+                }
             }
 
             roadLinesY += mode === 'single' ? roadSpeed : 5;
@@ -511,26 +519,31 @@
             ctx.beginPath(); ctx.moveTo(150, 0); ctx.lineTo(150, canvas.height); ctx.moveTo(290, 0); ctx.lineTo(290, canvas.height); ctx.stroke(); ctx.setLineDash([]);
 
             // Steer Calculation Step
-            if (holdLeft) localPlayer.targetX -= 6; if (holdRight) localPlayer.targetX += 6;
-            if (localPlayer.targetX < 25) localPlayer.targetX = 25;
-            if (localPlayer.targetX > canvas.width - carWidth - 25) localPlayer.targetX = canvas.width - carWidth - 25;
-            localPlayer.x += (localPlayer.targetX - localPlayer.x) * 0.15;
+            if (!isExploding) {
+                if (holdLeft) player.targetX -= 6; if (holdRight) player.targetX += 6;
+                if (player.targetX < 25) player.targetX = 25;
+                if (player.targetX > canvas.width - carWidth - 25) player.targetX = canvas.width - carWidth - 25;
+                player.x += (player.targetX - player.x) * 0.15;
+            }
 
-            if (mode === 'multi') connection.send({ type: 'move', x: localPlayer.x });
+            if (mode === 'multi') connection.send({ type: 'move', x: player.x });
 
-            // Render Obstacles 
+            // Render Obstacles (FIXED crash variables mapping)
             for (let i = traffic.length - 1; i >= 0; i--) {
                 let car = traffic[i];
                 if (mode === 'single' || isHost) car.y += mode === 'single' ? trafficSpeed : 4.5;
                 drawCar(car.x, car.y, car.color, false, false);
 
-                if (mode === 'single' && checkCollision(localPlayer, car)) {
+                // FIXED: Checked collision using player tracking metrics instead of old localPlayer object
+                if (mode === 'single' && !isExploding && checkCollision(player, car)) {
                     traffic.splice(i, 1);
                     if (!isNitroActive) {
                         lives--; 
                         const lText = document.getElementById('livesText');
                         if(lText) lText.textContent = lives;
-                        if (lives <= 0) { stopSinglePlayerGame("Wrecked!"); return; }
+                        
+                        isExploding = true;
+                        explosionTimer = 45; 
                     } else score += 50;
                     continue;
                 }
@@ -546,13 +559,13 @@
             }
 
             // Render Loot items
-            if (mode === 'single') {
+            if (mode === 'single' && !isExploding) {
                 for (let j = items.length - 1; j >= 0; j--) {
                     let item = items[j]; item.y += roadSpeed * 0.7; item.pulse += 0.1;
                     let size = 12 + Math.sin(item.pulse) * 2;
                     ctx.font = `${size * 1.5}px Arial`; ctx.fillText(item.type === 'fuel' ? '⛽' : '🏆', item.x - 10, item.y + 10);
 
-                    let dist = Math.sqrt(Math.pow((localPlayer.x + carWidth/2) - item.x, 2) + Math.pow((localPlayer.y + carHeight/2) - item.y, 2));
+                    let dist = Math.sqrt(Math.pow((player.x + carWidth/2) - item.x, 2) + Math.pow((player.y + carHeight/2) - item.y, 2));
                     if (dist < carWidth/2 + 12) {
                         if (item.type === 'fuel') { fuel = Math.min(100, fuel + 35); if(fuelBar) fuelBar.style.backgroundColor = '#22c55e'; }
                         else { 
@@ -568,10 +581,16 @@
 
             // Render active car assets
             if (mode === 'single') {
-                drawCar(localPlayer.x, localPlayer.y, activeCarColor, true, isNitroActive);
+                if (isExploding) {
+                    ctx.font = "50px Arial";
+                    ctx.textAlign = "center";
+                    ctx.fillText("💥", player.x + carWidth/2, player.y + carHeight/2);
+                } else {
+                    drawCar(player.x, player.y, activeCarColor, true, isNitroActive);
+                }
             } else {
-                drawCar(localPlayer.x, localPlayer.y, isHost ? '#0284c7' : '#dc2626', true, false);
-                drawCar(remotePlayer.x, localPlayer.y, isHost ? '#dc2626' : '#0284c7', false, false);
+                drawCar(player.x, player.y, isHost ? '#0284c7' : '#dc2626', true, false);
+                drawCar(remotePlayer.x, player.y, isHost ? '#dc2626' : '#0284c7', false, false);
             }
 
             requestAnimationFrame(animate);
